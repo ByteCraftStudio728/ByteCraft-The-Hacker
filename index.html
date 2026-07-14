@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ByteCraft - The Hacker (Advanced OS)</title>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --text-color: #10b981;
+            --error-color: #ef4444;
+            --sys-color: #3b82f6;
+            --warning-color: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Menü Butonu */
+        #menu-btn {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 100;
+            background: #000;
+            padding: 5px;
+            border-radius: 5px;
+            border: 1px solid var(--text-color);
+        }
+
+        /* Menü Ekranı */
+        #menu-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            display: none;
+        }
+
+        .menu-btn-item {
+            background: transparent;
+            color: var(--text-color);
+            border: 2px solid var(--text-color);
+            padding: 15px 30px;
+            margin: 10px;
+            font-size: 18px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            width: 250px;
+        }
+
+        .menu-btn-item:active { background: var(--text-color); color: var(--bg-color); }
+
+        /* Uyku Modu Ekranı */
+        #sleep-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        #sleep-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--text-color);
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px;
+            outline: none;
+            text-align: center;
+            margin-top: 20px;
+            width: 80%;
+            max-width: 300px;
+        }
+
+        /* Terminal Alanı */
+        #terminal-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            padding-top: 50px; /* Menü butonu için boşluk */
+            height: 100%;
+        }
+
+        #terminal {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 20px;
+        }
+
+        .output-line { margin-bottom: 5px; word-wrap: break-word; }
+        .system-msg { color: var(--sys-color); }
+        .error-msg { color: var(--error-color); }
+        .success-msg { color: var(--warning-color); font-weight: bold; }
+        .matrix-msg { color: #00ff00; }
+
+        #input-area {
+            display: flex;
+            align-items: center;
+            border-top: 1px solid #10b98144;
+            padding-top: 10px;
+            background-color: var(--bg-color);
+        }
+
+        .prompt { margin-right: 10px; font-weight: bold; }
+
+        #command-input {
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px;
+            flex: 1;
+            outline: none;
+            width: 100%;
+        }
+
+        @media (max-width: 600px) {
+            body { font-size: 13px; }
+            #command-input { font-size: 14px; }
+            #menu-btn { font-size: 20px; top: 5px; left: 5px; }
+            #terminal-wrapper { padding-top: 40px; }
+        }
+    </style>
+</head>
+<body onclick="focusInput()">
+
+    <!-- Menü Butonu -->
+    <div id="menu-btn" onclick="toggleMenu()">☰</div>
+
+    <!-- Menü Arayüzü -->
+    <div id="menu-modal">
+        <h2 style="margin-bottom: 30px; color: var(--sys-color);">SYSTEM MENU</h2>
+        <button class="menu-btn-item" onclick="enterSleepMode()">Kapat (Uyku Modu)</button>
+        <button class="menu-btn-item" onclick="toggleMenu()">Devam Et</button>
+    </div>
+
+    <!-- Uyku Modu (Siyah Ekran) -->
+    <div id="sleep-screen">
+        <p id="sleep-text">System is asleep...</p>
+        <input type="text" id="sleep-input" autocomplete="off" spellcheck="false" placeholder="Enter command...">
+    </div>
+
+    <!-- Ana Terminal -->
+    <div id="terminal-wrapper">
+        <div id="terminal">
+            <div class="output-line system-msg">ByteForge OS v2.0 Initialized...</div>
+            <div class="output-line system-msg">Booting core modules... OK.</div>
+            <div class="output-line">Welcome to <strong>ByteCraft - The Hacker</strong>.</div>
+            <div class="output-line">Type 'help' to see available commands. Type 'list_targets' for DDoS targets.</div>
+            <br>
+        </div>
+
+        <div id="input-area">
+            <span class="prompt">root@bytecraft:~$</span>
+            <input type="text" id="command-input" autocomplete="off" spellcheck="false" autofocus>
+        </div>
+    </div>
+
+    <script>
+        const terminal = document.getElementById('terminal');
+        const inputField = document.getElementById('command-input');
+        const menuModal = document.getElementById('menu-modal');
+        const sleepScreen = document.getElementById('sleep-screen');
+        const sleepInput = document.getElementById('sleep-input');
+        const sleepText = document.getElementById('sleep-text');
+
+        let isHacking = false;
+        let isSleeping = false;
+
+        // Dünyanın En Büyük 50 Kurgusal Dev Şirketi (DDoS Hedefleri)
+        const giants = [
+            "G-Search", "HubGit", "MacroSoft", "Pineapple", "BookFace", 
+            "BlueBird", "VideoTube", "StreamFlix", "CloudFlareZ", "AmaZone", 
+            "AliBazar", "Space-X-Corp", "TeZla", "SamSung", "N-Vidia", 
+            "InTel", "A-M-D", "SonyNet", "NintendoWeb", "EpicGamers", 
+            "SteamWorks", "UbiSoft", "EA-Games", "RockstarNet", "TwitchTV", 
+            "Dis-Cord", "RedditWeb", "WikiPediaNet", "YahooZ", "BingWeb", 
+            "BaiduNet", "YandexWeb", "WeChatNet", "TikTokNet", "SnapChatNet", 
+            "InstaGramWeb", "WhatsAppNet", "TeleGramNet", "SignalWeb", "SlackNet", 
+            "ZoomWeb", "SkypeNet", "PayPalNet", "StripeNet", "VisaNet", 
+            "MasterCardNet", "BitcoinNet", "EthereumNet", "BinanceNet", "CoinbaseNet"
+        ];
+
+        function focusInput() {
+            if (isSleeping) sleepInput.focus();
+            else if (!isHacking && menuModal.style.display !== 'flex') inputField.focus();
+        }
+
+        function printOutput(text, className = '') {
+            const div = document.createElement('div');
+            div.className = 'output-line ' + className;
+            div.innerHTML = text;
+            terminal.appendChild(div);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        // --- UI KONTROLLERİ ---
+        function toggleMenu() {
+            if (isSleeping) return;
+            if (menuModal.style.display === 'flex') {
+                menuModal.style.display = 'none';
+                focusInput();
+            } else {
+                menuModal.style.display = 'flex';
+            }
+        }
+
+        function enterSleepMode() {
+            menuModal.style.display = 'none';
+            sleepScreen.style.display = 'flex';
+            isSleeping = true;
+            sleepInput.value = '';
+            sleepText.innerText = "";
+            sleepInput.focus();
+        }
+
+        function wakeUpSystem() {
+            sleepScreen.style.display = 'none';
+            isSleeping = false;
+            printOutput("System awakened from sleep mode.", "system-msg");
+            focusInput();
+        }
+
+        // Uyku ekranı input dinleyicisi
+        sleepInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const val = this.value.trim().toLowerCase();
+                if (val === 'wake') {
+                    wakeUpSystem();
+                } else if (val === 'help') {
+                    sleepText.innerHTML = "System is locked.<br>Type 'wake' to restore the session.";
+                    this.value = '';
+                } else {
+                    sleepText.innerText = "Command unrecognized in sleep state.";
+                    this.value = '';
+                }
+            }
+        });
+
+        // --- ANA OYUN MOTORU VE KOMUTLAR (50+ Komut Desteği) ---
+        function processCommand(cmdLine) {
+            if (isHacking) return;
+            const args = cmdLine.trim().split(' ').filter(Boolean);
+            const cmd = args[0] ? args[0].toLowerCase() : '';
+            if (!cmd) return;
+
+            printOutput(`<span class="prompt">root@bytecraft:~$</span> ${cmdLine}`);
+
+            switch (cmd) {
+                case 'help':
+                    printOutput("Available Core Commands:");
+                    printOutput("  System : clear, about, date, time, reboot, sleep, whoami");
+                    printOutput("  Network: ping, whois, nmap, traceroute, ipconfig, netstat");
+                    printOutput("  Attack : ddos [target], hack, sqlmap, hydra, exploit");
+                    printOutput("  Tools  : install [pkg], decrypt, hash, proxy, vpn, tor");
+                    printOutput("Type 'list_targets' to see available mega-corporation targets for DDoS.");
+                    break;
+                
+                case 'clear':
+                    terminal.innerHTML = '';
+                    break;
+
+                case 'sleep':
+                    enterSleepMode();
+                    break;
+
+                case 'about':
+                    printOutput("ByteCraft Advanced Hacker OS v2.0");
+                    printOutput("Engineered for total network domination.");
+                    break;
+
+                case 'list_targets':
+                    printOutput("GLOBAL MEGA-CORPORATION TARGETS:", "warning-msg");
+                    printOutput(giants.join(", "));
+                    break;
+
+                case 'ddos':
+                    if (!args[1]) {
+                        printOutput("Usage: ddos [target_name]. Type 'list_targets' for a list.", "error-msg");
+                        break;
+                    }
+                    const target = args[1];
+                    const isValidTarget = giants.some(g => g.toLowerCase() === target.toLowerCase());
+                    
+                    if (isValidTarget) {
+                        simulateDDoS(target);
+                    } else {
+                        printOutput(`Target '${target}' not found in global database. Too small to care about.`, "error-msg");
+                    }
+                    break;
+
+                case 'install':
+                case 'pkg':
+                case 'apt-get':
+                    if (!args[1]) {
+                        printOutput("Usage: install [package_name]", "error-msg");
+                        break;
+                    }
+                    simulateDownload(args[1]);
+                    break;
+
+                // --- Ekstra Sahte Komutlar (Terminal Hissiyatı) ---
+                case 'ping':
+                    printOutput(`Pinging ${args[1] || '127.0.0.1'} with 32 bytes of data...`);
+                    printOutput("Reply from: bytes=32 time=12ms TTL=54");
+                    printOutput("Reply from: bytes=32 time=14ms TTL=54");
+                    break;
+                case 'whoami':
+                    printOutput("root (Superuser / System Admin)");
+                    break;
+                case 'date':
+                case 'time':
+                    printOutput(new Date().toString());
+                    break;
+                case 'reboot':
+                    terminal.innerHTML = '';
+                    printOutput("System rebooting...", "system-msg");
+                    setTimeout(() => printOutput("ByteForge OS v2.0 Initialized..."), 1000);
+                    break;
+                case 'ipconfig':
+                case 'netstat':
+                    printOutput("eth0  Link encap:Ethernet  HWaddr 00:0C:29:C3:54:3B");
+                    printOutput("      inet addr:192.168.1.104  Bcast:192.168.1.255  Mask:255.255.255.0");
+                    printOutput("wlan0 Link encap:Ethernet  HWaddr AC:F1:DF:11:22:33");
+                    break;
+                case 'nmap':
+                case 'traceroute':
+                case 'whois':
+                case 'sqlmap':
+                case 'hydra':
+                case 'exploit':
+                case 'hash':
+                case 'decrypt':
+                case 'proxy':
+                case 'vpn':
+                case 'tor':
+                    printOutput(`Executing ${cmd} module...`, "system-msg");
+                    printOutput(`Module ${cmd} is currently operating in silent mode.`);
+                    printOutput("Operation completed with 0 errors.");
+                    break;
+
+                default:
+                    printOutput(`Command not found: ${cmd}. Type 'help'.`, "error-msg");
+            }
+        }
+
+        // --- DDOS SİMÜLASYONU ---
+        function simulateDDoS(target) {
+            isHacking = true;
+            inputField.disabled = true;
+            printOutput(`Initializing botnet...`, "system-msg");
+            
+            setTimeout(() => {
+                printOutput(`Botnet connected: 1,542,091 devices active.`, "success-msg");
+                printOutput(`Targeting ${target.toUpperCase()} mainframes...`, "warning-msg");
+                
+                let power = 0;
+                const attackInterval = setInterval(() => {
+                    power += Math.floor(Math.random() * 15) + 5;
+                    if (power >= 100) power = 100;
+                    
+                    printOutput(`Sending TCP SYN Flood to ${target}... [${power}%]`, "matrix-msg");
+
+                    if (power === 100) {
+                        clearInterval(attackInterval);
+                        setTimeout(() => {
+                            printOutput(`CRITICAL HIT! ${target.toUpperCase()} servers have been taken offline.`, "success-msg");
+                            printOutput(`Global impact registered. You earned 500 ByteCoins.`, "system-msg");
+                            isHacking = false;
+                            inputField.disabled = false;
+                            inputField.focus();
+                        }, 1000);
+                    }
+                }, 400);
+            }, 1000);
+        }
+
+        // --- PAKET İNDİRME SİMÜLASYONU ---
+        function simulateDownload(pkgName) {
+            isHacking = true;
+            inputField.disabled = true;
+            printOutput(`Connecting to ByteForge secure repository...`, "system-msg");
+
+            setTimeout(() => {
+                let progress = 0;
+                const dlInterval = setInterval(() => {
+                    progress += Math.floor(Math.random() * 20) + 10;
+                    if (progress >= 100) progress = 100;
+                    
+                    // Sahte bar oluşturma (örn: [=====>    ])
+                    const barLength = 20;
+                    const filled = Math.floor((progress / 100) * barLength);
+                    const empty = barLength - filled;
+                    const bar = "[" + "=".repeat(filled) + ">" + " ".repeat(empty) + "]";
+
+                    printOutput(`Downloading ${pkgName}: ${bar} ${progress}%`);
+
+                    if (progress === 100) {
+                        clearInterval(dlInterval);
+                        setTimeout(() => {
+                            printOutput(`Setting up ${pkgName}... done.`, "system-msg");
+                            printOutput(`Successfully installed ${pkgName}.`, "success-msg");
+                            isHacking = false;
+                            inputField.disabled = false;
+                            inputField.focus();
+                        }, 500);
+                    }
+                }, 300);
+            }, 500);
+        }
+
+        // Enter Tuşu Dinleyicisi
+        inputField.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const cmd = this.value;
+                this.value = '';
+                processCommand(cmd);
+            }
+        });
+
+    </script>
+</body>
+</html>
